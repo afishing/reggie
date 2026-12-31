@@ -209,7 +209,7 @@
 }
 
 #add_order .divContent .note {
-  height: 164rem;
+  min-height: 164rem;
   opacity: 1;
   background: #ffffff;
   border-radius: 6px;
@@ -228,6 +228,36 @@
   line-height: 56rem;
   letter-spacing: 0px;
   border-bottom: 2rem solid #efefef;
+}
+
+#add_order .quickNotes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rem;
+  padding: 10rem 0;
+}
+
+#add_order .quickNotes button {
+  font-size: 13rem;
+  padding: 7rem 10rem;
+  border-radius: 16rem;
+  border: 1px solid #e5e5e5;
+  color: #555;
+  background: #fff;
+}
+
+#add_order .quickNotes button[aria-pressed="true"] {
+  border-color: #ffc200;
+  background: #fff5d5;
+  color: #604000;
+}
+
+#add_order .notePreview {
+  overflow-wrap: anywhere;
+  color: #555;
+  font-size: 13rem;
+  line-height: 20rem;
+  padding: 8rem 0;
 }
 
 #add_order .divContent .note .van-cell {

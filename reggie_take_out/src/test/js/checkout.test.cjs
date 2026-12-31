@@ -75,3 +75,40 @@ test('business error or rejected request releases the submit lock', async () => 
     assert.equal(calls, 3)
     assert.equal(frames.length, 1)
 })
+
+test('quick notes toggle independently and send the preview with custom text', async () => {
+    const orders = []
+    const { page } = checkout(async params => { orders.push(params); return { code: 1 } })
+    page.note = '请放前台'
+    page.toggleNote('少油')
+    page.toggleNote('少盐')
+    page.toggleNote('少油')
+    page.toggleNote('无需餐具')
+    assert.equal(page.note, '请放前台')
+    assert.equal(page.orderNote, '少盐；无需餐具；请放前台')
+    await page.goToPaySuccess()
+    page.toggleNote('少盐')
+    assert.equal(orders[0].remark, page.orderNote)
+})
+
+test('limit includes separators and never truncates an existing draft', () => {
+    const { page, notices } = checkout()
+    page.note = '甲'.repeat(47)
+    page.toggleNote('少盐')
+    assert.equal(page.noteLimit, 47)
+    assert.equal(page.orderNote.length, 50)
+    page.toggleNote('少油')
+    assert.equal(notices.length, 1)
+    assert.equal(page.note, '甲'.repeat(47))
+    page.toggleNote('少盐')
+    assert.equal(page.noteLimit, 50)
+    assert.equal(page.orderNote, page.note)
+})
+
+test('overlong combined remark cannot be submitted even if the field is bypassed', async () => {
+    const { page } = checkout(() => assert.fail('Unexpected order'))
+    page.toggleNote('少油')
+    page.note = '甲'.repeat(48)
+    assert.equal(page.canSubmit, false)
+    await page.goToPaySuccess()
+})
