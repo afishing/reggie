@@ -284,7 +284,9 @@
   font-size: 20rem;
 }
 
-#add_order .divCart > div:last-child {
+#add_order .divCart > button {
+  padding: 0;
+  border: none;
   width: 102rem;
   height: 36rem;
   opacity: 1;

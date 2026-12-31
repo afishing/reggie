@@ -79,7 +79,10 @@
                     <span>{{goodsPrice}}</span>
                 </div>
                 <div class="divPrice"></div>
-                <div :class="{btnSubmitActive: cartData && cartData.length > 0, btnSubmit:!cartData || cartData.length<1}" @click="goToPaySuccess">去支付</div>
+                <button type="button" :class="canSubmit ? 'btnSubmitActive' : 'btnSubmit'"
+                        :disabled="!canSubmit" @click="goToPaySuccess">
+                    {{ submitting ? '提交中...' : '去支付' }}
+                </button>
               </div>
         </div>
         <!-- 开发环境版本，包含了有帮助的命令行警告 -->
@@ -108,11 +111,15 @@
                             id:undefined
                         },
                         finishTime:'',//送达时间
+                        submitting:false,
                         cartData:[],
                         note:''//备注信息
                     }
                 },
                 computed:{
+                    canSubmit(){
+                        return !this.submitting && !!this.address.id && this.cartData.length > 0
+                    },
                     goodsNum(){
                         let num = 0
                         this.cartData.forEach(item=>{
@@ -186,19 +193,30 @@
                         }
                     },
                     async goToPaySuccess(){
+                        if(!this.canSubmit) return
+                        this.submitting = true
                         const params = {
                             remark:this.note,
                             payMethod:1,
                             addressBookId:this.address.id
                         }
-                        const res = await addOrderApi(params)
-                        if(res.code === 1){
-                            window.requestAnimationFrame(()=>{
-                                window.location.replace('/front/page/pay-success.html')
-                            })
-                        }else{
-                            this.$notify({ type:'warning', message:res.msg});
+                        let res
+                        try {
+                            res = await addOrderApi(params)
+                        } catch (error) {
+                            // 请求拦截器会提示网络错误，不自动重试可能已到达服务端的订单。
+                            this.submitting = false
+                            return
                         }
+                        if(!res || res.code !== 1){
+                            this.submitting = false
+                            if(res) this.$notify({ type:'warning', message:res.msg })
+                            return
+                        }
+                        // 跳转前保持禁用，避免下一帧再次触发提交。
+                        window.requestAnimationFrame(()=>{
+                            window.location.replace('/front/page/pay-success.html')
+                        })
                     },
                     //网络图片路径转换
                     imgPathConvert(path){

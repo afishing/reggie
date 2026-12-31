@@ -1,0 +1,77 @@
+// node --test src/test/js/checkout.test.cjs
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const vm = require('node:vm')
+
+const html = fs.readFileSync(path.join(__dirname, '../../main/resources/front/page/add-order.html'), 'utf8')
+const script = html.match(/<script>\s*(new Vue\([\s\S]*?)<\/script>/)[1]
+
+function checkout(addOrderApi) {
+    let component
+    const frames = []
+    const notices = []
+    const redirects = []
+    vm.runInNewContext(script, {
+        Vue: function (options) { component = options },
+        window: {
+            requestAnimationFrame: callback => frames.push(callback),
+            location: { replace: url => redirects.push(url) }
+        },
+        addOrderApi
+    })
+    const page = Object.assign(component.data(), component.methods, {
+        $notify: notice => notices.push(notice),
+        address: { id: '42' },
+        cartData: [{ number: 1, amount: 10 }]
+    })
+    for (const [key, get] of Object.entries(component.computed)) {
+        Object.defineProperty(page, key, { get })
+    }
+    return { page, notices, frames, redirects }
+}
+
+test('do not submit an empty cart or incomplete address', async () => {
+    let calls = 0
+    const { page } = checkout(async () => { calls++; return { code: 1 } })
+    page.address = {}
+    await page.goToPaySuccess()
+    page.address.id = '42'
+    page.cartData = []
+    await page.goToPaySuccess()
+    assert.equal(calls, 0)
+})
+
+test('double tap and tap before redirect send just one order', async () => {
+    let resolve
+    const pending = new Promise(done => { resolve = done })
+    const requests = []
+    const { page, frames, redirects } = checkout(params => { requests.push(params); return pending })
+    const first = page.goToPaySuccess()
+    const second = page.goToPaySuccess()
+    resolve({ code: 1 })
+    await Promise.all([first, second])
+    await page.goToPaySuccess()
+    assert.equal(requests.length, 1)
+    assert.equal(requests[0].addressBookId, '42')
+    assert.equal(frames.length, 1)
+    frames[0]()
+    assert.deepEqual(redirects, ['/front/page/pay-success.html'])
+})
+
+test('business error or rejected request releases the submit lock', async () => {
+    let calls = 0
+    const { page, frames, notices } = checkout(async () => {
+        if (++calls === 1) return { code: 0, msg: '库存不足' }
+        if (calls === 2) throw new Error('offline')
+        return { code: 1 }
+    })
+    await page.goToPaySuccess()
+    assert.equal(notices[0].message, '库存不足')
+    await page.goToPaySuccess()
+    assert.equal(frames.length, 0)
+    await page.goToPaySuccess()
+    assert.equal(calls, 3)
+    assert.equal(frames.length, 1)
+})
