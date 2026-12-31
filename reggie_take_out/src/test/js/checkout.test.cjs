@@ -112,3 +112,63 @@ test('overlong combined remark cannot be submitted even if the field is bypassed
     assert.equal(page.canSubmit, false)
     await page.goToPaySuccess()
 })
+
+test('receipt keeps cents, quantity and flavor, excluding personal fields', () => {
+    const { page } = checkout()
+    page.address = {id: 42, detail: '地址信息', phone: '1234', consignee: '测试人员'}
+    page.note = '私人备注'
+    page.cartData = [
+        {number: 2, amount: '12.30', name: '鱼汤', dishFlavor: '微辣', image: 'private.png'},
+        {number: 3, amount: 0.11, name: '青菜'}
+    ]
+    assert.equal(page.goodsPrice, '24.93')
+    assert.equal(page.goodsNum, 5)
+    assert.match(page.receiptText, /鱼汤（微辣） × 2.*24\.60/)
+    assert.match(page.receiptText, /合计 5 份.*24\.93/)
+    assert.doesNotMatch(page.receiptText, /地址信息|1234|测试人员|私人备注|private/)
+})
+
+test('split amounts add up exactly and differ by at most one cent', () => {
+    const { page } = checkout()
+    for (const cents of [0, 1, 3, 10, 99, 100, 101, 2493, 499999]) {
+        page.cartData = [{number: 1, amount: (cents / 100).toFixed(2)}]
+        for (let people = 1; people <= 30; people++) {
+            page.people = people
+            const groups = page.shares
+            assert.equal(groups.reduce((sum, group) => sum + group.count, 0), people)
+            assert.equal(groups.reduce((sum, group) => sum + group.count * group.cents, 0), cents)
+            assert.ok(groups.length === 1 || groups[0].cents - groups[1].cents === 1)
+        }
+    }
+    page.people = 30
+    page.adjustPeople(1)
+    assert.equal(page.people, 30)
+    page.adjustPeople(-40)
+    assert.equal(page.people, 1)
+})
+
+test('invalid lines cannot be paid or shared, and 99 portions is not 99+', async () => {
+    const { page } = checkout(() => assert.fail('Unexpected order'))
+    for (const line of [null, {number: 1, amount: '0.001'}, {number: -3, amount: 2},
+            {number: 1.5, amount: '2'}, {number: 1, amount: ''},
+            {number: 1, amount: -1}, {number: 1, amount: 1e17}, {number: 1, amount: null}]) {
+        page.cartData = [line]
+        assert.equal(page.canSubmit, false)
+        assert.equal(page.receiptText, '')
+        await page.goToPaySuccess()
+    }
+    page.cartData = [{number: '99', amount: '0.1000'}]
+    assert.equal(page.goodsNum, 99)
+    assert.equal(page.goodsPrice, '9.90')
+    page.cartData.push({number: 1, amount: 0.10})
+    assert.equal(page.goodsNum, '99+')
+    assert.match(page.receiptText, /100 份/)
+})
+
+test('estimated arrival rolls over at midnight', () => {
+    const { page } = checkout()
+    page.getFinishTime(new Date(2026, 11, 31, 23, 4))
+    assert.equal(page.finishTime, '次日 00:04')
+    page.getFinishTime(new Date(2026, 11, 31, 8, 3))
+    assert.equal(page.finishTime, '09:03')
+})

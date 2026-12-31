@@ -7,7 +7,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.stereotype.Component;
 import org.springframework.util.AntPathMatcher;
-import sun.util.resources.cldr.st.CurrencyNames_st_LS;
 
 import javax.servlet.*;
 import javax.servlet.annotation.WebFilter;
