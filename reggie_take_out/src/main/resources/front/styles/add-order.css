@@ -1,3 +1,9 @@
+/* 与 375rem 的设计稿等比缩放，宽屏仍可看到完整的结算卡片。 */
+html { font-size: min(0.26666667vw, 1.35px); margin: 0 auto; }
+body { margin: 0 auto; max-width: 375rem; }
+#add_order { position: relative; }
+#add_order .divContent { padding-bottom: 12rem; box-sizing: border-box; }
+
 #add_order .divHead {
   width: 100%;
   height: 88rem;
@@ -154,7 +160,8 @@
 }
 
 #add_order .divContent .order .itemList .item .desc .name {
-  height: 22rem;
+  min-height: 22rem;
+  overflow-wrap: anywhere;
   opacity: 1;
   font-size: 16rem;
   font-family: PingFangSC, PingFangSC-Semibold;
@@ -168,7 +175,9 @@
 }
 
 #add_order .divContent .order .itemList .item .desc .numPrice {
-  height: 22rem;
+  min-height: 22rem;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   display: flex;
   justify-content: space-between;
 }
@@ -209,7 +218,7 @@
 }
 
 #add_order .divContent .note {
-  height: 164rem;
+  min-height: 164rem;
   opacity: 1;
   background: #ffffff;
   border-radius: 6px;
@@ -230,8 +239,38 @@
   border-bottom: 2rem solid #efefef;
 }
 
+#add_order .quickNotes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rem;
+  padding: 10rem 0;
+}
+
+#add_order .quickNotes button {
+  font-size: 13rem;
+  padding: 7rem 10rem;
+  border-radius: 16rem;
+  border: 1px solid #e5e5e5;
+  color: #555;
+  background: #fff;
+}
+
+#add_order .quickNotes button[aria-pressed="true"] {
+  border-color: #ffc200;
+  background: #fff5d5;
+  color: #604000;
+}
+
+#add_order .notePreview {
+  overflow-wrap: anywhere;
+  color: #555;
+  font-size: 13rem;
+  line-height: 20rem;
+  padding: 8rem 0;
+}
+
 #add_order .divContent .note .van-cell {
-  height: 103rem;
+  min-height: 103rem;
 }
 
 #add_order .divCart {
@@ -284,7 +323,9 @@
   font-size: 20rem;
 }
 
-#add_order .divCart > div:last-child {
+#add_order .divCart > button {
+  padding: 0;
+  border: none;
   width: 102rem;
   height: 36rem;
   opacity: 1;
@@ -329,4 +370,68 @@
   width: 25rem;
   height: 25rem;
   line-height: 25rem;
+}
+
+
+#add_order .order .title span, #add_order .splitBill summary span {
+  float: right;
+  font-size: 13rem;
+  font-weight: 400;
+  color: #777;
+}
+
+#add_order .cartStatus {
+  padding: 18rem 0;
+  font-size: 14rem;
+  color: #666;
+}
+
+#add_order .splitBill {
+  padding: 0 16rem;
+  margin-bottom: 10rem;
+  border-radius: 6rem;
+  background: #fff;
+  color: #333;
+  font-size: 14rem;
+}
+
+#add_order .splitBill summary {
+  font-size: 16rem;
+  line-height: 52rem;
+  cursor: pointer;
+}
+
+#add_order .people, #add_order .portions > div, #add_order .copyRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8rem 0;
+}
+
+#add_order .people { border-top: 1px solid #efefef; }
+#add_order .people span { margin-right: auto; }
+#add_order .people strong { min-width: 38rem; text-align: center; }
+#add_order .splitBill button, #add_order .cartStatus button {
+  min-width: 34rem;
+  min-height: 34rem;
+  border: none;
+  border-radius: 18rem;
+  background: #ffedb4;
+  color: #563c05;
+  cursor: pointer;
+  font-size: 14rem;
+  padding: 6rem 12rem;
+}
+
+#add_order .splitBill button:disabled { opacity: 0.5; cursor: default; }
+#add_order .portions { background: #fffaeb; padding: 4rem 12rem; border-radius: 6rem; }
+#add_order .copyRow { font-size: 12rem; color: #666; padding-bottom: 14rem; }
+#add_order .splitBill textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8rem;
+  margin-bottom: 12rem;
+  border: 1px solid #ddd;
+  font-size: 14rem;
+  line-height: 1.5;
 }

@@ -14,9 +14,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 @Service
@@ -65,7 +65,10 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
 
         long orderId = IdWorker.getId();//订单号
 
-        AtomicInteger amount = new AtomicInteger(0);
+        // 单价单位为元。逐项保留角分，禁止把小计截成整数。
+        BigDecimal amount = shoppingCarts.stream()
+                .map(OrderServiceImpl::lineTotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         List<OrderDetail> orderDetails = shoppingCarts.stream().map((item) -> {
             OrderDetail orderDetail = new OrderDetail();
@@ -77,7 +80,6 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
             orderDetail.setName(item.getName());
             orderDetail.setImage(item.getImage());
             orderDetail.setAmount(item.getAmount());
-            amount.addAndGet(item.getAmount().multiply(new BigDecimal(item.getNumber())).intValue());
             return orderDetail;
         }).collect(Collectors.toList());
 
@@ -86,7 +88,7 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
         orders.setOrderTime(LocalDateTime.now());
         orders.setCheckoutTime(LocalDateTime.now());
         orders.setStatus(2);
-        orders.setAmount(new BigDecimal(amount.get()));//总金额
+        orders.setAmount(amount);
         orders.setUserId(userId);
         orders.setNumber(String.valueOf(orderId));
         orders.setUserName(user.getName());
@@ -104,5 +106,18 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Orders> implement
 
         //清空购物车数据
         shoppingCartService.remove(wrapper);
+    }
+
+    private static BigDecimal lineTotal(ShoppingCart item) {
+        if (item == null || item.getAmount() == null || item.getAmount().signum() < 0
+                || item.getNumber() == null || item.getNumber() <= 0) {
+            throw new CustomException("购物车商品单价或数量有误，请重新选择商品");
+        }
+        try {
+            BigDecimal price = item.getAmount().setScale(2, RoundingMode.UNNECESSARY);
+            return price.multiply(BigDecimal.valueOf(item.getNumber()));
+        } catch (ArithmeticException ex) {
+            throw new CustomException("购物车商品单价精度有误，请重新选择商品");
+        }
     }
 }
